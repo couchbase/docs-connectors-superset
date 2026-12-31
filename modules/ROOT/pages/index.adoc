@@ -7,73 +7,127 @@
 --
 {description}
 
-It works by connecting Capella Columnar to Apache Superset using SQLAlchemy, allowing you to create interactive visualizations from your tabular data.
+It works by connecting Operational Insights Capella to Apache Superset using SQLAlchemy, allowing you to create interactive visualizations from your tabular data.
 --
 
-== Install the Couchbase SQLAlchemy Connector
+[#install]
+== Install Superset and the Connector
 
-To install the Couchbase SQLAlchemy Connector, open the command prompt (`cmd`), and enter the following:
+Use Superset 4.1.1 to 6.1.
+The connector requires SQLAlchemy 1.4, which these versions of Superset include.
 
-[source, console]
+Install the connector in the environment that Superset runs in.
+Follow the steps for the way you install Superset.
+
+[#install-docker]
+=== With Docker Compose
+
+Superset installs the Python packages listed in `docker/requirements-local.txt` each time its containers start.
+Add the connector to this file before you start Superset.
+
+You need Git, and Docker with Docker Compose.
+
+. In a Bash shell, clone the Superset repository and check out version 6.1.0:
++
+[source,bash]
+----
+git clone https://github.com/apache/superset
+cd superset
+git checkout tags/6.1.0
+----
+
+. Add the connector to the list of packages:
++
+[source,bash]
+----
+echo "couchbase-sqlalchemy" >> ./docker/requirements-local.txt
+----
+
+. Start Superset.
+Set `TAG` so that Docker Compose uses the 6.1.0 image:
++
+[source,bash]
+----
+TAG=6.1.0-dev docker compose -f docker-compose-image-tag.yml up
+----
+
+. When the containers are running, go to `http://localhost:8088` and sign in.
+For the default username and password, see the https://superset.apache.org/user-docs/quickstart/[Superset quickstart^].
+
+If Superset is already running, add the connector to `docker/requirements-local.txt`, then restart the containers:
+
+[source,bash]
+----
+docker compose -f docker-compose-image-tag.yml restart
+----
+
+For more information, see https://superset.apache.org/user-docs/databases/#installing-drivers-in-docker[Installing Drivers in Docker^] in the Superset documentation.
+
+[#install-pip]
+=== With pip
+
+If you installed Superset with pip, activate the Python environment that Superset runs in.
+Then, install the connector:
+
+[source,bash]
 ----
 pip install couchbase-sqlalchemy
 ----
 
-== Install Apache Superset
-
-Download and install https://superset.apache.org/docs/quickstart[Apache Superset] following the official documentation.
-
-== Setting a Secure Connection
+== Set Up a Secure Connection
 
 Couchbase *strongly* recommends that you secure your Superset connection using SSL.
-This ensures encryption of the communication between Superset and the Couchbase Server/Capella.
+This ensures encryption of the communication between Superset and Operational Insights Capella.
 
 [tabs]
 ====
 
-Capella Columnar::
+Operational Insights Capella::
 +
 --
 
-For details on creating a Capella Columnar instance,
-first see xref:columnar:admin:prepare-project.adoc[Creating a Capella Columnar Cluster].
+For details on creating an Operational Insights Capella cluster,
+first see xref:analytics:admin:prepare-project.adoc[].
 
-[#capella-columnar-connection-string]#You'll need to access the Capella administration console to get the connection string for your Columnar database.#
+[#capella-columnar-connection-string]#You'll need to access the Capella administration console to get the connection string for your cluster.#
 
 . Sign in to your Capella instance as an `Organization owner` or `Project owner`.
-. Select menu:Columnar[] from the top-level page menu.
-. Select your Columnar cluster from the list.
+. Select the *Operational Insights* tab.
+. Select your cluster from the list.
 . Select menu:Settings[] from the top-level page menu.
 +
-image::select-columnar-cluster-settings.png[]
+image::select-columnar-cluster-settings.png["The Settings tab of a cluster"]
 +
 . Select menu:Connection String[] from the left-hand menu.
 +
-image::get-capella-columnar-connection-string.png[]
+image::get-capella-columnar-connection-string.png["The public connection string of a cluster"]
 +
 . Make a note of the connection string.
 
 Next, you need to add the IP address of the machine from which you're running Superset,
- so that Capella allows the machine to access the Columnar data.
+so that Capella allows the machine to access the data in your cluster.
 
 . Click on menu:Allowed IP Addresses[] in the left-hand menu.
 . Click the btn:[Add Allowed IP] button.
-
 +
-image::capella-columnar-add-allowed-ip.png[]
+image::capella-columnar-add-allowed-ip.png["The Add Allowed IP page"]
 +
 . Enter the IP address of the Superset host machine.
 +
 TIP: You can use the btn:[Add Current IP Address] button to fill in the address of the machine currently running the web console.
 
-[#capella-columnar-user-account]#Now, you will need to create a user account for Superset to access the columnar data.#
+. Click btn:[Add Allowed IP].
+It can take a few minutes for the cluster to activate access for the address.
+
+[#capella-columnar-user-account]#Now, you need to create a user account for Superset to access the data in your cluster.#
 
 . Return to the menu:Settings[] page, then click on menu:Access Control[] in the left-hand menu.
 . Click on btn:[Create Account].
-. Add a `username` and `password` for the new account.
-. Make sure you set assign `sys_view_reader` to the list of roles.
+. Enter a *Cluster Access Name* and a *Password* for the new account.
+Superset uses the cluster access name as the username.
+. Assign the `sys_view_reader` role to the account.
 +
-image::capella-columnar-user-account.png[]
+image::capella-columnar-user-account.png["The Create Access Account page"]
 +
 . Click btn:[Create Account] to finish setting up the user account.
 --
@@ -82,32 +136,31 @@ image::capella-columnar-user-account.png[]
 
 == Configure the Connection in Superset
 
-Launch Apache Superset and set up a new database connection. 
+Launch Apache Superset and set up a new database connection.
 Select Couchbase as the database type and provide the necessary connection details.
 
 [tabs]
 ====
 
-Capella Columnar::
+Operational Insights Capella::
 +
 --
 . Open the Superset portal.
-. Add Database Connection:
-  . Go to: Settings → Database Connections → Add Database
-  . Select Couchbase from the list of databases.
-
-Fill connection details:
-
+. Go to menu:Settings[Database Connections], then click btn:[+ Database].
+. Select *Couchbase* from the list of databases.
+. Fill in the connection details:
++
 [horizontal]
-*Host*:: Fill in the connection string you copied here.
+*Host*:: Enter the <<capella-columnar-connection-string,connection string>> without `couchbases://`.
+For example, `cb.<your-endpoint>.cloud.couchbase.com`.
 
 *Port*:: Not required.
 
-*Database Name*:: Optional; specify the database name if needed.
+*Database name*:: Enter `Default`.
 
-*Username*:: Enter the username you created in the User Account section.
+*Username*:: Enter the cluster access name of the <<capella-columnar-user-account,user account>> you created.
 
-*Password*:: Enter the password you allocated to the user here.
+*Password*:: Enter the password of the user account.
 
 *Display Name*:: Enter a name for this connection.
 
@@ -115,69 +168,87 @@ Fill connection details:
 
 *SSL*:: Must be enabled.
 
+. Click btn:[Connect], then click btn:[Finish].
+
 --
 ====
 
 == Create Tabular Analytics View
 
-In Couchbase Analytics, define https://docs.couchbase.com/columnar/sqlpp/5a_views.html#TAV[Tabular Analytics Views]. These views act as non-materialized views, specifying schemas along with primary and foreign keys for collections or subqueries.
+In Operational Insights Capella, define xref:analytics:sqlpp:5a_views.adoc#TAV[Tabular Analytics Views].
+These views act as non-materialized views, specifying schemas along with primary and foreign keys for collections or subqueries.
 
+The next section creates a view from sample data.
 
-== Use the Couchbase Superset Connector
+[#load-sample-data]
+== Load the Sample Data
 
-. Create an https://docs.couchbase.com/columnar/sqlpp/5_ddl_external.html[External Collection] using https://www.kaggle.com/datasets/gregorut/videogamesales[`video_games_sales.json`] file into Columnar.
+. Download the https://www.kaggle.com/datasets/gregorut/videogamesales[Video Game Sales^] CSV file from Kaggle.
 
-. On querying Select * from `Default.Default.video_game_sales limit 1`. 
+. In the workbench of your cluster, create a standalone collection in the `Default` database and `Default` scope:
+.. Name the collection `video_game_sales`.
+.. For the primary key, select *Autogenerate* and change the *Field Name* to `ID`.
 
 +
-[source, console]
-----
-[
-  {
-   "video_game_sales": {
-     "_columnar_ID": "691c68ce-1dd3-9e94-7a47-c041eb87fe8c",
-     "rank": "74",
-     "name": "Animal Crossing: New Leaf",
-     "platform": "3DS",
-     "year": "2012",
-     "genre": "Simulation",
-     "publisher": "Nintendo",
-     "na_sales": "2.01",
-     "eu_sales": "2.32",
-     "jp_sales": "4.36",
-     "other_sales": "0.41",
-     "global_sales": "9.09"
-   }
- }
-]
-----
+For more information, see xref:analytics:sources:manage-columnar.adoc#create-standalone[Create a Standalone Collection].
 
-. To create a tabular analytics view from the `video_game_sales` collection, execute the following command:
+. Import the CSV file into the `video_game_sales` collection.
+For the steps, see xref:analytics:sources:import-data-standalone.adoc[].
+
+. To check the data, run this query:
 +
-[source, console]
+[source,sqlpp]
 ----
-CREATE OR REPLACE ANALYTICS VIEW
-video_game_sales_1 (_columnar_ID string, rank int, name string, platform string, year string, genre string, publisher string, na_sales double, eu_sales double, jp_sales double, other_sales double, global_sales double)
-DEFAULT NULL PRIMARY KEY (__id)
-NOT ENFORCED AS
-SELECT video_game_sales.* FROM video_game_sales;
+SELECT * FROM video_game_sales LIMIT 1;
+----
++
+The result has the `ID` key and a field for each column in the CSV file.
+
+. To create a tabular analytics view from the `video_game_sales` collection, run this statement:
++
+[source,sqlpp]
+----
+CREATE OR REPLACE ANALYTICS VIEW video_game_sales_1 (
+  ID STRING, Rank BIGINT, Name STRING, Platform STRING, Year STRING,
+  Genre STRING, Publisher STRING, NA_Sales DOUBLE, EU_Sales DOUBLE,
+  JP_Sales DOUBLE, Other_Sales DOUBLE, Global_Sales DOUBLE)
+DEFAULT NULL
+PRIMARY KEY (ID) NOT ENFORCED
+AS SELECT ID, Rank, Name, Platform, Year, Genre, Publisher,
+  NA_Sales, EU_Sales, JP_Sales, Other_Sales, Global_Sales
+FROM video_game_sales;
 ----
 
 === Visualization
 
 To visualize the data, follow these steps in Apache Superset:
 
-. Navigate to the Dataset section in the Superset dashboard.
-. From the *DATABASE* drop-down, choose the *Display Name* of the Couchbase connection you configured in Superset.
-. Choose *Default* as the schema.
-. Look for the view named *video_game_sales_1* to proceed with the data visualization.
+. Go to *Datasets*, then click btn:[+ Dataset].
+. From the *Database* list, choose the *Display Name* of the Couchbase connection you configured in Superset.
+. From the *Schema* list, choose *Default.Default*.
+. From the *Table* list, choose the view named *video_game_sales_1*.
+. Click btn:[Create and explore dataset].
+. Choose the chart type for 1 of the following sample charts, then click btn:[Create new chart].
+. Enter the settings for the chart, then click btn:[Create chart].
 
-*Sample Chart 1 - Bar Chart Legacy*
+*Sample Chart 1 - Bar Chart*
 
-image::chart-1-bar-chart-legacy.png["Bar Chart Legacy"]
+This chart shows the sales in each region for the 10 best-selling games.
 
+[horizontal]
+*Chart type*:: *Bar Chart*
+*X-axis*:: `Name`
+*Metrics*:: `SUM(NA_Sales)`, `SUM(EU_Sales)`, `SUM(JP_Sales)`, and `SUM(Other_Sales)`
+*Filters*:: `Rank \<= 10`
+*Stacked Style*, on the *Customize* tab:: *Stack*
 
-*Sample Chart 2 -  Tree Map*
+*Sample Chart 2 - Treemap*
 
-image::chart-2-tree-map.png["Tree map"]
+This chart shows the number of games in each genre.
 
+[horizontal]
+*Chart type*:: *Treemap*
+*Dimensions*:: `Genre`
+*Metric*:: `COUNT(*)`
+
+image::chart-2-tree-map.png["A treemap of the number of games in each genre"]
