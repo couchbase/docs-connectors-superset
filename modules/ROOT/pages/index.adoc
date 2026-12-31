@@ -25,6 +25,8 @@ Follow the steps for the way you install Superset.
 Superset installs the Python packages listed in `docker/requirements-local.txt` each time its containers start.
 Add the connector to this file before you start Superset.
 
+You need Git, and Docker with Docker Compose.
+
 . In a Bash shell, clone the Superset repository and check out version 6.1.0:
 +
 [source,bash]
@@ -114,14 +116,18 @@ image::capella-columnar-add-allowed-ip.png["The Add Allowed IP page"]
 +
 TIP: You can use the btn:[Add Current IP Address] button to fill in the address of the machine currently running the web console.
 
+. Click btn:[Add Allowed IP].
+It can take a few minutes for the cluster to activate access for the address.
+
 [#capella-columnar-user-account]#Now, you need to create a user account for Superset to access the data in your cluster.#
 
 . Return to the menu:Settings[] page, then click on menu:Access Control[] in the left-hand menu.
 . Click on btn:[Create Account].
-. Add a `username` and `password` for the new account.
+. Enter a *Cluster Access Name* and a *Password* for the new account.
+Superset uses the cluster access name as the username.
 . Assign the `sys_view_reader` role to the account.
 +
-image::capella-columnar-user-account.png["The Create Account page"]
+image::capella-columnar-user-account.png["The Create Access Account page"]
 +
 . Click btn:[Create Account] to finish setting up the user account.
 --
@@ -152,7 +158,7 @@ For example, `cb.<your-endpoint>.cloud.couchbase.com`.
 
 *Database name*:: Enter `Default`.
 
-*Username*:: Enter the username of the <<capella-columnar-user-account,user account>> you created.
+*Username*:: Enter the cluster access name of the <<capella-columnar-user-account,user account>> you created.
 
 *Password*:: Enter the password of the user account.
 
@@ -181,7 +187,7 @@ The next section creates a view from sample data.
 
 . In the workbench of your cluster, create a standalone collection in the `Default` database and `Default` scope:
 .. Name the collection `video_game_sales`.
-.. For the primary key, select *Autogenerate* and set *Field Name* to `ID`.
+.. For the primary key, select *Autogenerate* and change the *Field Name* to `ID`.
 
 +
 For more information, see xref:analytics:sources:manage-columnar.adoc#create-standalone[Create a Standalone Collection].
@@ -222,7 +228,8 @@ To visualize the data, follow these steps in Apache Superset:
 . From the *Schema* list, choose *Default.Default*.
 . From the *Table* list, choose the view named *video_game_sales_1*.
 . Click btn:[Create and explore dataset].
-. Choose a chart type, enter the settings for 1 of the following sample charts, and then click btn:[Create chart].
+. Choose the chart type for 1 of the following sample charts, then click btn:[Create new chart].
+. Enter the settings for the chart, then click btn:[Create chart].
 
 *Sample Chart 1 - Bar Chart*
 
